@@ -3,31 +3,26 @@ import Data.List (nub)
 
 type Barcode = [(Int, Char)]
 
-input :: IO [String]
-input = lines <$> readFile "./input.txt"
+input :: IO String
+input = concat . lines <$> readFile "./input.txt"
 
-parse :: [String] -> [Barcode]
-parse = map $ filter ((/= '?') . snd) . zip [1 ..]
-
-unique :: (Eq a) => [a] -> Bool
-unique xs = length (nub xs) == length xs
+parse :: String -> Barcode
+parse = filter ((/= '?') . snd) . zip [1 ..]
 
 test :: Barcode -> Int -> Bool
-test b n = unique ind
+test b n = go ind []
  where
-  ind = fst <$> nub (first (`mod` n) <$> b)
+  go [] _ = True
+  go ((i, c) : xs) s =
+    maybe True (== c) (i `lookup` s)
+      && go xs ((i, c) : s)
+  ind = first (`mod` n) <$> b
 
-minimum' :: Barcode -> Int
-minimum' [] = 1
-minimum' b = go n
+solve :: Barcode -> Int
+solve [] = 1
+solve b = until (test b) (+ 1) n
  where
-  go n'
-    | test b n' = n'
-    | otherwise = go (n' + 1)
   n = length $ nub $ snd <$> b
-
-solve :: [Barcode] -> Int
-solve = sum . map minimum'
 
 main :: IO ()
 main = input >>= print . solve . parse
